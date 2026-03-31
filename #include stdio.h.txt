@@ -1,0 +1,100 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include "cJSON.h"
+typedef struct{
+ char gender[10];
+ char race[10];
+ int height;
+ char eyeColor[10];
+ int weight;
+ char hairColor[10];
+} Appearence;
+typedef struct{
+ int intelligence;
+ int strength;
+ int speed;
+ int durability;
+ int power;
+ int combat;
+} Powerstats;
+typedef struct{
+ int id;
+ char name[10];
+ int idApi;
+ char slug[10];
+ Powerstats powerstats;
+ Appearence appearence;
+} SuperHero;
+int getIntOrDefault ( cJSON * obj , const char field [] , int def );
+void getStringOrDefault ( cJSON * obj , const char field [] ,  char dest [] , int destSize , const char def []);
+int readTextFile ( const char filename [] , char buffer [] , int maxSize );
+
+int chercherParNom(SuperHero tout[], char name [] , int nb);
+int main()
+{
+    SuperHero tout[16];
+    printf("Hello world!\n");
+    int maxSize=20000;
+    const char filename []="SuperHeros.json";
+    char buffer [20000] ;
+    int succes=readTextFile ( filename,buffer,maxSize );
+    printf("%d\n",succes);
+    printf(buffer);
+    cJSON * root = cJSON_Parse(buffer);
+    int size = cJSON_GetArraySize ( root ) ;
+    for (int i = 0; i < size ; i ++) {
+        cJSON * obj = cJSON_GetArrayItem ( root , i ) ;
+        tout[i].id = getIntOrDefault ( obj , "id" , -1) ;
+        getStringOrDefault ( obj , "name" ,  tout[i].name , 10 , "Nom");
+        cJSON *pst= cJSON_GetObjectItem(obj,"powerstats");
+        tout[i].powerstats.intelligence=getIntOrDefault ( pst , "intelligence" , -1) ;
+
+    }
+    for (int i = 0; i < size ; i ++) {
+        printf ( " [% d ] " , tout [ i ]. id  ) ;
+        printf("Powerstats: \n Intelligence: %d", tout[i].powerstats.intelligence);
+        printf ( " \n " ) ;
+    }
+
+    int id_cherche= chercherParNom(tout, "Batman" , size);
+    printf("trouvé a l'indice :%d, id=%d, intelligence= %d\n", id_cherche,tout[id_cherche].id, tout[id_cherche].powerstats.intelligence);
+
+    return 0;
+}
+int readTextFile ( const char filename [] , char buffer [] , int maxSize ) {
+    FILE * f = fopen ( filename , " r " ) ;
+    if ( f == NULL ) return 0;
+    int n = fread ( buffer , 1 , maxSize - 1 , f ) ;
+    buffer [ n ] = '\0';
+    fclose ( f ) ;
+    return 1;
+}
+int getIntOrDefault ( cJSON * obj , const char field [] , int def ) {
+    cJSON * x = cJSON_GetObjectItemCaseSensitive ( obj , field ) ;
+    if ( cJSON_IsNumber ( x ) ) return x -> valueint ;
+    return def ;
+}
+
+void getStringOrDefault ( cJSON * obj , const char field [] ,
+    char dest [] , int destSize ,
+    const char def []) {
+    cJSON * x = cJSON_GetObjectItemCaseSensitive ( obj , field ) ;
+    if ( cJSON_IsString ( x ) && x -> valuestring != NULL ) {
+        strncpy ( dest , x -> valuestring , destSize - 1) ;
+        dest [ destSize - 1] = '\0';
+    } else {
+        strncpy ( dest , def , destSize - 1) ;
+        dest [ destSize - 1] = '\0';
+    }
+}
+
+int chercherParNom(SuperHero tout[], char name[] , int nb){
+
+    for(int i=0;i<nb;i++){
+        if(strcmp(name,tout[i].name)==0)
+            return i;
+    }
+
+    return -1;
+
+}
